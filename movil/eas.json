@@ -8,7 +8,7 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://CAMBIA-POR-TU-DOMINIO.laravel.cloud"
+        "EXPO_PUBLIC_API_URL": "https://bitacora-movil-production-fldl3b.laravel.cloud"
       }
     },
     "preview": {
@@ -17,13 +17,13 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://CAMBIA-POR-TU-DOMINIO.laravel.cloud"
+        "EXPO_PUBLIC_API_URL": "https://bitacora-movil-production-fldl3b.laravel.cloud"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://CAMBIA-POR-TU-DOMINIO.laravel.cloud"
+        "EXPO_PUBLIC_API_URL": "https://bitacora-movil-production-fldl3b.laravel.cloud"
       }
     }
   },
