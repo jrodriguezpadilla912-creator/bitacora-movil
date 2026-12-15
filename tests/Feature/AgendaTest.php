@@ -22,6 +22,7 @@ use Database\Seeders\DemoSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -254,6 +255,7 @@ class AgendaTest extends TestCase
 
     public function test_demo_trae_visitas_y_proximas_citas(): void
     {
+        Storage::fake('publico');
         $this->seed(DemoSeeder::class);
         $this->seed(DemoSeeder::class);
 
@@ -261,5 +263,9 @@ class AgendaTest extends TestCase
         $this->assertSame(5, $negocio->citas()->where('estado', EstadoCita::Terminada)->count());
         $this->assertSame(3, $negocio->citas()->where('inicio', '>', now())->count());
         $this->assertSame(1, $negocio->citas()->where('estado', EstadoCita::Pendiente)->count());
+
+        // Las refacciones de demostración traen su ilustración.
+        $this->assertSame(10, $negocio->refacciones()->whereNotNull('foto_path')->count());
+        Storage::disk('publico')->assertExists('refacciones/demo-balata.png');
     }
 }

@@ -82,6 +82,7 @@ export interface Refaccion {
   marca: string | null;
   categoria: string | null;
   descripcion: string | null;
+  foto_url: string | null;
   precio: number;
   disponible: boolean;
   cantidad?: number;

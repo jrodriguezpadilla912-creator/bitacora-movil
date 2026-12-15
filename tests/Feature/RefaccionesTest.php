@@ -19,7 +19,9 @@ use App\Services\AgendaService;
 use Database\Seeders\CatalogoSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -195,6 +197,31 @@ class RefaccionesTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame([$filtro->id => 2], $this->servicio->piezas()->pluck('cantidad', 'refaccion_id')->all());
+    }
+
+    public function test_foto_de_la_refaccion_se_sube_en_el_panel_y_llega_a_la_app(): void
+    {
+        Storage::fake('publico');
+        $this->entrar();
+
+        Livewire::test(CreateRefaccion::class)
+            ->fillForm([
+                'nombre' => 'Filtro de aire',
+                'precio' => 650,
+                'existencia' => 4,
+                'foto_path' => UploadedFile::fake()->image('filtro.jpg', 600, 600),
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $filtro = Refaccion::where('nombre', 'Filtro de aire')->first();
+        $this->assertStringStartsWith('refacciones/', $filtro->foto_path);
+        Storage::disk('publico')->assertExists($filtro->foto_path);
+
+        Sanctum::actingAs($this->cliente);
+        $this->getJson('/api/v1/refacciones?buscar=aire')
+            ->assertJsonPath('data.0.foto_url', Storage::disk('publico')->url($filtro->foto_path));
+        $this->getJson('/api/v1/servicios')->assertJsonPath('data.0.refacciones.0.foto_url', null);
     }
 
     public function test_pantallas_muestran_las_refacciones_de_la_cita(): void

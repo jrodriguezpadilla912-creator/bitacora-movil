@@ -2,6 +2,7 @@
 
 namespace App\Filament\Negocio\Resources\Refacciones\Schemas;
 
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -54,6 +55,16 @@ class RefaccionForm
                             ->default(0)
                             ->helperText('Baja sola cuando se confirma una cita que usa esta pieza.')
                             ->required(),
+                        FileUpload::make('foto_path')
+                            ->label('Foto')
+                            ->disk('publico')
+                            ->directory('refacciones')
+                            ->visibility('public')
+                            ->image()
+                            ->imageEditor()
+                            ->maxSize(2048)
+                            ->helperText('Se muestra en el catálogo de la app. JPG o PNG de hasta 2 MB.')
+                            ->columnSpanFull(),
                         Textarea::make('descripcion')
                             ->label('Descripción')
                             ->placeholder('Para qué unidades sirve, medidas, etc.')

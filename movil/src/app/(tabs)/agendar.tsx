@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { FotoRefaccion } from '@/componentes/FotoRefaccion';
 import { Boton, Campo, MensajeError, Pantalla, Tarjeta, Texto, Titulo, Vacio } from '@/componentes/ui';
 import { api, ApiError } from '@/lib/api';
 import { claveDia, dinero, duracion, fechaLarga, partesDia, proximosDias } from '@/lib/fechas';
@@ -221,6 +222,7 @@ function PiezaDelServicio({ refaccion, laTraigo, alAlternar }: { refaccion: Refa
   return (
     <Tarjeta>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+        <FotoRefaccion url={refaccion.foto_url} nombre={refaccion.nombre} tamano={56} />
         <View style={{ flex: 1, gap: 2 }}>
           <Texto estilo={{ fontWeight: '700', textDecorationLine: laTraigo ? 'line-through' : 'none' }}>
             {`${refaccion.cantidad} × ${refaccion.nombre}`}

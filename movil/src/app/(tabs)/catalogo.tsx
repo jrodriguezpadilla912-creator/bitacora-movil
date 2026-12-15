@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { FotoRefaccion } from '@/componentes/FotoRefaccion';
 import { Campo, Insignia, MensajeError, Pantalla, Tarjeta, Texto, Titulo, Vacio } from '@/componentes/ui';
 import { api, ApiError } from '@/lib/api';
 import { dinero } from '@/lib/fechas';
@@ -77,6 +78,7 @@ export default function Catalogo() {
       {catalogo?.data.map((r) => (
         <Tarjeta key={r.id}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+            <FotoRefaccion url={r.foto_url} nombre={r.nombre} tamano={72} />
             <View style={{ flex: 1, gap: 2 }}>
               <Texto estilo={{ fontWeight: '700', fontSize: 16 }}>{r.nombre}</Texto>
               {r.marca || r.numero_parte ? <Texto suave>{[r.marca, r.numero_parte].filter(Boolean).join(' · ')}</Texto> : null}

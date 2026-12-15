@@ -16,7 +16,9 @@ use App\Services\DisponibilidadService;
 use App\Services\MembresiaService;
 use App\Services\PuntosService;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\File;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Negocio de demostración para la presentación del proyecto.
@@ -109,6 +111,17 @@ class DemoSeeder extends Seeder
             'filtro_diesel' => ['nombre' => 'Filtro de diésel', 'numero_parte' => 'FF-5488', 'marca' => 'Fleetguard', 'categoria' => 'Filtros', 'precio' => 510, 'existencia' => 18],
             'aceite' => ['nombre' => 'Aceite 15W-40 (cubeta 19 L)', 'numero_parte' => 'RO-1540', 'marca' => 'Mobil Delvac', 'categoria' => 'Lubricantes', 'precio' => 2100, 'existencia' => 10],
         ])->map(fn (array $r): Refaccion => $negocio->refacciones()->updateOrCreate(['numero_parte' => $r['numero_parte']], $r + ['activo' => true]));
+
+        // Ilustración de cada pieza (database/seeders/fotos-refacciones), solo si aún no tiene foto.
+        foreach ($catalogo as $clave => $refaccion) {
+            $archivo = database_path("seeders/fotos-refacciones/{$clave}.png");
+
+            if (! $refaccion->foto_path && is_file($archivo)) {
+                $refaccion->update([
+                    'foto_path' => Storage::disk('publico')->putFileAs('refacciones', new File($archivo), "demo-{$clave}.png", 'public'),
+                ]);
+            }
+        }
 
         $kits = [
             0 => ['balata' => 4, 'liquido' => 1, 'matraca' => 1],  // Cambio de balatas

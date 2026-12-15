@@ -28,6 +28,7 @@ class RefaccionResource extends JsonResource
             'marca' => $this->marca,
             'categoria' => $this->categoria,
             'descripcion' => $this->descripcion,
+            'foto_url' => $this->fotoUrl(),
             'precio' => (float) $this->precio,
             'disponible' => $this->existencia > 0,
             $this->mergeWhen($cantidad !== null, fn (): array => [

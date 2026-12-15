@@ -7,6 +7,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\Filter;
@@ -26,6 +27,10 @@ class RefaccionesTable
             ->emptyStateHeading('Aún no tienes refacciones')
             ->emptyStateDescription('Agrega las piezas que vendes; luego asígnalas a tus servicios.')
             ->columns([
+                ImageColumn::make('foto_path')
+                    ->label('')
+                    ->disk('publico')
+                    ->square(),
                 TextColumn::make('nombre')
                     ->searchable(['nombre', 'numero_parte', 'marca'])
                     ->sortable()

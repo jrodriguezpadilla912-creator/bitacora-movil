@@ -20,6 +20,7 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -261,6 +262,7 @@ class ClientesMembresiasTest extends TestCase
 
     public function test_demo_trae_clientes_membresias_y_puntos(): void
     {
+        Storage::fake('publico');
         $this->seed(DemoSeeder::class);
         $this->seed(DemoSeeder::class);
 

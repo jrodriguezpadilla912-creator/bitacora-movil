@@ -14,6 +14,7 @@ use Database\Seeders\CatalogoSeeder;
 use Database\Seeders\DemoSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -184,6 +185,7 @@ class TallerNegocioTest extends TestCase
 
     public function test_seeder_de_demostracion(): void
     {
+        Storage::fake('publico');
         $this->seed(DemoSeeder::class);
         $this->seed(DemoSeeder::class); // se puede correr dos veces sin duplicar
 
