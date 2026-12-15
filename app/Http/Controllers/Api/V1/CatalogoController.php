@@ -14,13 +14,16 @@ use Illuminate\Validation\Rule;
 
 class CatalogoController extends Controller
 {
-    /** Servicios del taller que el cliente puede agendar, con los mecánicos que los hacen. */
+    /** Servicios del taller que el cliente puede agendar, con los mecánicos que los hacen y las refacciones que llevan. */
     public function servicios(Request $request): AnonymousResourceCollection
     {
         $servicios = $request->user()->negocio->servicios()
             ->where('activo', true)
             ->whereHas('empleados', fn ($q) => $q->where('empleados.activo', true))
-            ->with(['empleados' => fn ($q) => $q->where('empleados.activo', true)->orderBy('nombre')])
+            ->with([
+                'empleados' => fn ($q) => $q->where('empleados.activo', true)->orderBy('nombre'),
+                'refacciones' => fn ($q) => $q->where('refacciones.activo', true)->orderBy('nombre'),
+            ])
             ->orderBy('orden')
             ->get();
 

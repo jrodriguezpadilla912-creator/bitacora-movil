@@ -3,9 +3,11 @@
 namespace App\Filament\Negocio\Resources\Citas;
 
 use App\Enums\EstadoCita;
+use App\Enums\EstadoPieza;
 use App\Models\Cita;
 use App\Models\Empleado;
 use App\Services\AgendaService;
+use App\Services\RefaccionesService;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -27,6 +29,7 @@ class AccionesCita
     {
         return [
             static::confirmar(),
+            static::apartarPiezas(),
             static::iniciar(),
             static::terminar(),
             static::reasignar(),
@@ -43,6 +46,26 @@ class AccionesCita
             ->color('info')
             ->visible(fn (Cita $record): bool => $record->estado === EstadoCita::Pendiente)
             ->action(static::ejecutar(fn (Cita $c, AgendaService $a) => $a->confirmar($c), 'Cita confirmada'));
+    }
+
+    /** Vuelve a intentar apartar las piezas que estaban sobre pedido (por ejemplo, cuando ya llegaron). */
+    public static function apartarPiezas(): Action
+    {
+        return Action::make('apartarPiezas')
+            ->label('Apartar piezas')
+            ->icon(Heroicon::OutlinedCube)
+            ->color('warning')
+            ->visible(fn (Cita $record): bool => in_array($record->estado, [EstadoCita::Confirmada, EstadoCita::EnServicio], true)
+                && $record->refacciones->contains('estado', EstadoPieza::SobrePedido))
+            ->action(function (Cita $record, RefaccionesService $refacciones): void {
+                $faltan = $refacciones->apartar($record);
+                $record->refresh();
+
+                Notification::make()
+                    ->title($faltan === 0 ? 'Todas las piezas quedaron apartadas' : "Siguen {$faltan} piezas sobre pedido")
+                    ->status($faltan === 0 ? 'success' : 'warning')
+                    ->send();
+            });
     }
 
     public static function iniciar(): Action

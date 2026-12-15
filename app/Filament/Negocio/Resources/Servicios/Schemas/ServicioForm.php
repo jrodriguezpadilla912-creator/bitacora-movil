@@ -2,6 +2,9 @@
 
 namespace App\Filament\Negocio\Resources\Servicios\Schemas;
 
+use App\Models\Refaccion;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -60,6 +63,41 @@ class ServicioForm
                             ->label('Orden en la app')
                             ->numeric()
                             ->default(0),
+                    ]),
+                Section::make('Refacciones que lleva')
+                    ->description('Al agendar este servicio, el cliente verá estas piezas con su precio y la tienda las apartará de la existencia.')
+                    ->columnSpanFull()
+                    ->schema([
+                        Repeater::make('piezas')
+                            ->hiddenLabel()
+                            ->relationship()
+                            ->columns(3)
+                            ->defaultItems(0)
+                            ->addActionLabel('Agregar refacción')
+                            ->schema([
+                                Select::make('refaccion_id')
+                                    ->label('Refacción')
+                                    ->options(fn (): array => Filament::getTenant()->refacciones()
+                                        ->where('activo', true)
+                                        ->orderBy('nombre')
+                                        ->get()
+                                        ->mapWithKeys(fn (Refaccion $refaccion): array => [
+                                            $refaccion->id => $refaccion->nombre
+                                                .($refaccion->numero_parte ? " ({$refaccion->numero_parte})" : '')
+                                                .' · $'.number_format((float) $refaccion->precio, 2),
+                                        ])
+                                        ->all())
+                                    ->searchable()
+                                    ->disableOptionsWhenSelectedInSiblingRepeaterItems()
+                                    ->required()
+                                    ->columnSpan(2),
+                                TextInput::make('cantidad')
+                                    ->integer()
+                                    ->minValue(1)
+                                    ->maxValue(999)
+                                    ->default(1)
+                                    ->required(),
+                            ]),
                     ]),
             ]);
     }

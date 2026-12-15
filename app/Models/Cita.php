@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -63,6 +64,24 @@ class Cita extends Model
     public function empleado(): BelongsTo
     {
         return $this->belongsTo(Empleado::class);
+    }
+
+    /** Refacciones que necesita la cita (copiadas del kit del servicio al agendar). */
+    public function refacciones(): HasMany
+    {
+        return $this->hasMany(CitaRefaccion::class);
+    }
+
+    /** Lo que cuestan las refacciones que pone la tienda (sin las que trae el cliente). */
+    public function totalRefacciones(): float
+    {
+        return $this->refacciones->filter(fn (CitaRefaccion $pieza): bool => $pieza->estado->seCobra())
+            ->sum(fn (CitaRefaccion $pieza): float => $pieza->subtotal());
+    }
+
+    public function totalEstimado(): float
+    {
+        return (float) $this->precio + $this->totalRefacciones();
     }
 
     /** Citas que ocupan el horario y se traslapan con el rango [inicio, fin). */

@@ -24,7 +24,7 @@ class CitaController extends Controller
         $tipo = $request->query('tipo', 'proximas');
 
         $citas = $request->user()->citas()
-            ->with(['servicio', 'empleado'])
+            ->with(['servicio', 'empleado', 'refacciones'])
             ->when($tipo === 'proximas', fn ($q) => $q
                 ->where('fin', '>=', now())
                 ->whereIn('estado', [EstadoCita::Pendiente, EstadoCita::Confirmada, EstadoCita::EnServicio])
@@ -50,12 +50,13 @@ class CitaController extends Controller
                 empleado: $request->filled('mecanico_id') ? $cliente->negocio->empleados()->findOrFail($request->integer('mecanico_id')) : null,
                 origen: 'app',
                 notasCliente: $request->input('notas'),
+                refaccionesQueTraeElCliente: array_map('intval', $request->input('trae_cliente', [])),
             );
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage(), 'errors' => ['inicio' => [$e->getMessage()]]], 422);
         }
 
-        return (new CitaResource($cita->load(['servicio', 'empleado'])))
+        return (new CitaResource($cita->load(['servicio', 'empleado', 'refacciones'])))
             ->additional(['message' => 'Cita solicitada. Te avisaremos cuando el taller la confirme.'])
             ->response()
             ->setStatusCode(201);
@@ -65,7 +66,7 @@ class CitaController extends Controller
     {
         $this->asegurarQueEsSuya($request, $cita);
 
-        return new CitaResource($cita->load(['servicio', 'empleado']));
+        return new CitaResource($cita->load(['servicio', 'empleado', 'refacciones']));
     }
 
     public function cancelar(Request $request, Cita $cita, AgendaService $agenda): JsonResponse
@@ -83,7 +84,7 @@ class CitaController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return (new CitaResource($cita->load(['servicio', 'empleado'])))
+        return (new CitaResource($cita->load(['servicio', 'empleado', 'refacciones'])))
             ->additional(['message' => 'Cita cancelada.'])
             ->response();
     }

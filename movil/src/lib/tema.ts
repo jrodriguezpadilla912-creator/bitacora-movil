@@ -52,7 +52,13 @@ export function useTema(): Tema {
   };
 }
 
-export const colorEstadoCita = (tema: Tema, estado: string): string => ({
+export const colorEstadoPieza = (tema: Tema, estado: string): string => ({
+  apartada: tema.exito,
+  por_apartar: tema.aviso,
+  sobre_pedido: tema.peligro,
+}[estado] ?? tema.textoSuave);
+
+export const colorEstadoCita =(tema: Tema, estado: string): string => ({
   pendiente: tema.aviso,
   confirmada: tema.primario,
   en_servicio: tema.primario,

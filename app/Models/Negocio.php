@@ -83,6 +83,11 @@ class Negocio extends Model implements HasName
         return $this->hasMany(Servicio::class);
     }
 
+    public function refacciones(): HasMany
+    {
+        return $this->hasMany(Refaccion::class);
+    }
+
     public function empleados(): HasMany
     {
         return $this->hasMany(Empleado::class);

@@ -1,12 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 
 import { Boton, Cargando, Insignia, MensajeError, Pantalla, Tarjeta, Texto, Titulo } from '@/componentes/ui';
 import { useSesion } from '@/contexto/Sesion';
 import { api, ApiError } from '@/lib/api';
 import { dinero, fechaLarga, hora } from '@/lib/fechas';
-import { colorEstadoCita, useTema } from '@/lib/tema';
+import { colorEstadoCita, colorEstadoPieza, useTema } from '@/lib/tema';
 import type { Cita } from '@/lib/tipos';
 import { useCarga } from '@/lib/useCarga';
 
@@ -69,6 +69,25 @@ export default function DetalleCita() {
             {cita.mecanico ? <Texto suave>{`Mecánico: ${cita.mecanico.nombre}`}</Texto> : null}
             {cita.precio > 0 ? <Texto suave>{`Mano de obra: ${dinero(cita.precio)}`}</Texto> : null}
           </Tarjeta>
+          {cita.refacciones?.length ? (
+            <Tarjeta>
+              <Texto suave>Refacciones para tu servicio</Texto>
+              {cita.refacciones.map((pieza) => (
+                <View key={pieza.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                  <View style={{ flex: 1 }}>
+                    <Texto>{`${pieza.cantidad} × ${pieza.nombre}`}</Texto>
+                    <Texto estilo={{ color: colorEstadoPieza(t, pieza.estado), fontSize: 13 }}>
+                      {pieza.estado === 'la_trae_cliente' ? 'La traes tú' : pieza.estado_texto}
+                    </Texto>
+                  </View>
+                  <Texto estilo={{ color: pieza.estado === 'la_trae_cliente' ? t.textoSuave : t.texto }}>
+                    {pieza.estado === 'la_trae_cliente' ? '—' : dinero(pieza.subtotal)}
+                  </Texto>
+                </View>
+              ))}
+              <Texto estilo={{ fontWeight: '700' }}>{`Total estimado: ${dinero(cita.total_estimado ?? cita.precio)}`}</Texto>
+            </Tarjeta>
+          ) : null}
           {cita.notas_cliente ? (
             <Tarjeta>
               <Texto suave>Lo que reportaste</Texto>

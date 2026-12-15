@@ -74,6 +74,21 @@ export interface Mecanico {
   foto_url: string | null;
 }
 
+/** Refacción del catálogo. Dentro de un servicio trae la cantidad que lleva y si alcanza la existencia. */
+export interface Refaccion {
+  id: number;
+  nombre: string;
+  numero_parte: string | null;
+  marca: string | null;
+  categoria: string | null;
+  descripcion: string | null;
+  precio: number;
+  disponible: boolean;
+  cantidad?: number;
+  subtotal?: number;
+  alcanza?: boolean;
+}
+
 export interface Servicio {
   id: number;
   nombre: string;
@@ -81,6 +96,23 @@ export interface Servicio {
   duracion_minutos: number;
   precio: number;
   mecanicos?: Mecanico[];
+  refacciones?: Refaccion[];
+  total_refacciones?: number;
+}
+
+export type EstadoPieza = 'por_apartar' | 'apartada' | 'sobre_pedido' | 'la_trae_cliente' | 'liberada';
+
+/** Refacción apartada para una cita, con el precio que tenía al agendar. */
+export interface PiezaCita {
+  id: number;
+  refaccion_id: number | null;
+  nombre: string;
+  numero_parte: string | null;
+  cantidad: number;
+  precio_unitario: number;
+  subtotal: number;
+  estado: EstadoPieza;
+  estado_texto: string;
 }
 
 export type EstadoCita = 'pendiente' | 'confirmada' | 'en_servicio' | 'terminada' | 'cancelada' | 'no_asistio';
@@ -94,6 +126,9 @@ export interface Cita {
   servicio?: Servicio;
   mecanico?: Mecanico | null;
   precio: number;
+  refacciones?: PiezaCita[];
+  total_refacciones?: number;
+  total_estimado?: number;
   notas_cliente: string | null;
   notas_taller: string | null;
   puntos_otorgados: number;

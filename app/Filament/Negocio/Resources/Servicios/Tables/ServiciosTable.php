@@ -33,6 +33,9 @@ class ServiciosTable
                 TextColumn::make('empleados_count')
                     ->label('Mecánicos')
                     ->counts('empleados'),
+                TextColumn::make('piezas_count')
+                    ->label('Refacciones')
+                    ->counts('piezas'),
                 ToggleColumn::make('activo')
                     ->label('Disponible'),
             ])

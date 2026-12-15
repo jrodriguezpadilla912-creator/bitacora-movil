@@ -77,7 +77,7 @@ class Agenda extends Page
     public function columnas(): Collection
     {
         $citas = $this->negocio()->citas()
-            ->with(['cliente', 'servicio'])
+            ->with(['cliente', 'servicio', 'refacciones'])
             ->whereDate('inicio', $this->dia())
             ->whereNotIn('estado', [EstadoCita::Cancelada])
             ->orderBy('inicio')

@@ -23,13 +23,17 @@ class AgendaService
         private DisponibilidadService $disponibilidad,
         private PuntosService $puntos,
         private NotificadorCliente $notificador,
+        private RefaccionesService $refacciones,
     ) {}
 
     /**
      * Agenda una cita si el horario sigue libre. Desde la app queda "por confirmar";
      * desde el panel del negocio queda confirmada de una vez.
      *
+     * Copia las refacciones del servicio a la cita; si queda confirmada, las aparta de una vez.
+     *
      * @param  'panel'|'app'  $origen
+     * @param  list<int>  $refaccionesQueTraeElCliente
      */
     public function agendar(
         Cliente $cliente,
@@ -38,6 +42,7 @@ class AgendaService
         ?Empleado $empleado = null,
         string $origen = 'panel',
         ?string $notasCliente = null,
+        array $refaccionesQueTraeElCliente = [],
     ): Cita {
         if ($servicio->negocio_id !== $cliente->negocio_id || ($empleado && $empleado->negocio_id !== $cliente->negocio_id)) {
             throw new InvalidArgumentException('El servicio o el mecánico no pertenecen al negocio del cliente.');
@@ -49,7 +54,7 @@ class AgendaService
 
         $inicio = Carbon::parse($inicio)->seconds(0);
 
-        return DB::transaction(function () use ($cliente, $servicio, $inicio, $empleado, $origen, $notasCliente) {
+        return DB::transaction(function () use ($cliente, $servicio, $inicio, $empleado, $origen, $notasCliente, $refaccionesQueTraeElCliente) {
             // Bloquea a los mecánicos del servicio para que dos personas no agarren el mismo horario.
             $servicio->empleados()->withoutGlobalScopes()->lockForUpdate()->get();
 
@@ -75,8 +80,11 @@ class AgendaService
                 'notas_cliente' => $notasCliente,
             ]);
 
-            // Si la agendó el taller, el cliente se entera en su app.
+            $this->refacciones->copiarKit($cita, $servicio, $refaccionesQueTraeElCliente);
+
+            // Si la agendó el taller, las piezas se apartan ya y el cliente se entera en su app.
             if ($confirmada) {
+                $this->refacciones->apartar($cita);
                 DB::afterCommit(fn () => $this->avisar($cita, 'cita_agendada', 'Te agendamos una cita',
                     "{$servicio->nombre} el {$this->cuando($cita)}."));
             }
@@ -89,6 +97,7 @@ class AgendaService
     {
         $this->exigirEstado($cita, [EstadoCita::Pendiente]);
         $cita->update(['estado' => EstadoCita::Confirmada, 'confirmada_en' => now()]);
+        $this->refacciones->apartar($cita);
 
         $this->avisar($cita, 'cita_confirmada', 'Tu cita fue confirmada',
             "Te esperamos el {$this->cuando($cita)} para {$cita->servicio->nombre}.");
@@ -101,6 +110,7 @@ class AgendaService
     {
         $this->exigirEstado($cita, [EstadoCita::Pendiente, EstadoCita::Confirmada]);
         $cita->update(['estado' => EstadoCita::EnServicio, 'iniciada_en' => now()]);
+        $this->refacciones->apartar($cita);
 
         return $cita;
     }
@@ -112,6 +122,7 @@ class AgendaService
 
         return DB::transaction(function () use ($cita, $notasTaller, $usuario) {
             $puntos = $this->puntos->puntosPorVisita($cita->cliente);
+            $this->refacciones->apartar($cita);
 
             $cita->update([
                 'estado' => EstadoCita::Terminada,
@@ -148,6 +159,7 @@ class AgendaService
             'cancelada_en' => now(),
             'motivo_cancelacion' => $motivo,
         ]);
+        $this->refacciones->liberar($cita);
 
         if (! $porCliente) {
             $this->avisar($cita, 'cita_cancelada', 'Tu cita fue cancelada',
@@ -196,6 +208,7 @@ class AgendaService
     {
         $this->exigirEstado($cita, [EstadoCita::Pendiente, EstadoCita::Confirmada]);
         $cita->update(['estado' => EstadoCita::NoAsistio]);
+        $this->refacciones->liberar($cita);
 
         return $cita;
     }

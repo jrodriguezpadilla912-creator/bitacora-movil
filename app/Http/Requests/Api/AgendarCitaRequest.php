@@ -25,6 +25,8 @@ class AgendarCitaRequest extends FormRequest
             'mecanico_id' => ['nullable', 'integer', Rule::exists('empleados', 'id')->where('negocio_id', $negocioId)->where('activo', true)],
             'inicio' => ['required', 'date_format:Y-m-d H:i', 'after:now'],
             'notas' => ['nullable', 'string', 'max:1000'],
+            'trae_cliente' => ['nullable', 'array', 'max:50'],
+            'trae_cliente.*' => ['integer', 'distinct'],
         ];
     }
 

@@ -11,6 +11,7 @@ type Icono = ComponentProps<typeof Ionicons>['name'];
 const pestanas: { nombre: string; titulo: string; icono: Icono }[] = [
   { nombre: 'inicio', titulo: 'Inicio', icono: 'home-outline' },
   { nombre: 'agendar', titulo: 'Agendar', icono: 'add-circle-outline' },
+  { nombre: 'catalogo', titulo: 'Catálogo', icono: 'construct-outline' },
   { nombre: 'citas', titulo: 'Mis citas', icono: 'calendar-outline' },
   { nombre: 'membresia', titulo: 'Membresía', icono: 'card-outline' },
   { nombre: 'perfil', titulo: 'Perfil', icono: 'person-outline' },

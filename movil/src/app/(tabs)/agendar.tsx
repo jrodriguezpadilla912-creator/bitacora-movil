@@ -6,12 +6,12 @@ import { Boton, Campo, MensajeError, Pantalla, Tarjeta, Texto, Titulo, Vacio } f
 import { api, ApiError } from '@/lib/api';
 import { claveDia, dinero, duracion, fechaLarga, partesDia, proximosDias } from '@/lib/fechas';
 import { useTema } from '@/lib/tema';
-import type { Cita, HorarioLibre, Mecanico, Servicio } from '@/lib/tipos';
+import type { Cita, HorarioLibre, Mecanico, Refaccion, Servicio } from '@/lib/tipos';
 import { useCarga } from '@/lib/useCarga';
 
 const DIAS = proximosDias(14);
 
-/** Agendar: servicio → mecánico (opcional) → día → hora → confirmar. */
+/** Agendar: servicio (con sus refacciones) → mecánico (opcional) → día → hora → confirmar. */
 export default function Agendar() {
   const t = useTema();
   const router = useRouter();
@@ -24,6 +24,7 @@ export default function Agendar() {
   const [cargandoHoras, setCargandoHoras] = useState(false);
   const [elegido, setElegido] = useState<HorarioLibre | null>(null);
   const [notas, setNotas] = useState('');
+  const [traeCliente, setTraeCliente] = useState<number[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -64,8 +65,18 @@ export default function Agendar() {
     setHorarios(null);
     setElegido(null);
     setNotas('');
+    setTraeCliente([]);
     setError(null);
   };
+
+  const alternarLaTraigo = (id: number) =>
+    setTraeCliente((actual) => (actual.includes(id) ? actual.filter((x) => x !== id) : [...actual, id]));
+
+  // Lo que se cobraría en refacciones: todas menos las que el cliente dice que trae.
+  const totalPiezas = (servicio?.refacciones ?? [])
+    .filter((r) => !traeCliente.includes(r.id))
+    .reduce((suma, r) => suma + (r.subtotal ?? 0), 0);
+  const totalEstimado = (servicio?.precio ?? 0) + totalPiezas;
 
   const confirmar = async () => {
     if (!servicio || !elegido) {
@@ -79,6 +90,7 @@ export default function Agendar() {
         mecanico_id: mecanico?.id ?? null,
         inicio: elegido.inicio,
         notas: notas.trim() || null,
+        trae_cliente: traeCliente,
       });
       reiniciar();
       router.push({ pathname: '/cita/[id]', params: { id: String(r.data.id), nueva: '1' } });
@@ -103,6 +115,9 @@ export default function Agendar() {
               <Texto estilo={{ fontWeight: '700', fontSize: 16 }}>{s.nombre}</Texto>
               {s.descripcion ? <Texto suave>{s.descripcion}</Texto> : null}
               <Texto>{`${duracion(s.duracion_minutos)} · ${s.precio > 0 ? `${dinero(s.precio)} mano de obra` : 'Se cotiza en el taller'}`}</Texto>
+              {s.refacciones?.length ? (
+                <Texto suave>{`Incluye ${s.refacciones.length} ${s.refacciones.length === 1 ? 'refacción' : 'refacciones'} · ${dinero(s.total_refacciones ?? 0)}`}</Texto>
+              ) : null}
             </Tarjeta>
           </Pressable>
         ))}
@@ -118,6 +133,16 @@ export default function Agendar() {
       </Pressable>
       <Titulo>{servicio.nombre}</Titulo>
       <Texto suave>{duracion(servicio.duracion_minutos)}</Texto>
+
+      {servicio.refacciones?.length ? (
+        <>
+          <Titulo chico>Refacciones que lleva</Titulo>
+          <Texto suave>La tienda las tendrá listas para tu cita. Si ya traes alguna, márcala.</Texto>
+          {servicio.refacciones.map((r) => (
+            <PiezaDelServicio key={r.id} refaccion={r} laTraigo={traeCliente.includes(r.id)} alAlternar={() => alternarLaTraigo(r.id)} />
+          ))}
+        </>
+      ) : null}
 
       <Titulo chico>Mecánico</Titulo>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
@@ -173,6 +198,12 @@ export default function Agendar() {
             <Texto estilo={{ fontWeight: '700' }}>{servicio.nombre}</Texto>
             <Texto>{`${fechaLarga(elegido.inicio)} · ${elegido.hora} a ${elegido.fin}`}</Texto>
             <Texto suave>{mecanico ? `Con ${mecanico.nombre}` : 'Te asignamos al mecánico disponible'}</Texto>
+            {servicio.refacciones?.length ? (
+              <>
+                <Texto suave>{`Mano de obra ${dinero(servicio.precio)} + refacciones ${dinero(totalPiezas)}`}</Texto>
+                <Texto estilo={{ fontWeight: '700' }}>{`Total estimado: ${dinero(totalEstimado)}`}</Texto>
+              </>
+            ) : null}
             <Texto suave>El taller confirmará tu cita.</Texto>
           </Tarjeta>
         </>
@@ -181,6 +212,32 @@ export default function Agendar() {
       <MensajeError mensaje={error} />
       <Boton titulo="Solicitar cita" alPresionar={confirmar} cargando={enviando} deshabilitado={!elegido} />
     </Pantalla>
+  );
+}
+
+/** Una refacción del kit: cantidad, importe, si hay en tienda y el botón "Yo la traigo". */
+function PiezaDelServicio({ refaccion, laTraigo, alAlternar }: { refaccion: Refaccion; laTraigo: boolean; alAlternar: () => void }) {
+  const t = useTema();
+  return (
+    <Tarjeta>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Texto estilo={{ fontWeight: '700', textDecorationLine: laTraigo ? 'line-through' : 'none' }}>
+            {`${refaccion.cantidad} × ${refaccion.nombre}`}
+          </Texto>
+          {refaccion.marca || refaccion.numero_parte ? (
+            <Texto suave>{[refaccion.marca, refaccion.numero_parte].filter(Boolean).join(' · ')}</Texto>
+          ) : null}
+          <Texto estilo={{ color: laTraigo ? t.textoSuave : refaccion.alcanza ? t.exito : t.aviso, fontSize: 13 }}>
+            {laTraigo ? 'La traes tú' : refaccion.alcanza ? 'Disponible en tienda' : 'Sobre pedido'}
+          </Texto>
+        </View>
+        <Texto estilo={{ fontWeight: '700', color: laTraigo ? t.textoSuave : t.texto }}>{dinero(refaccion.subtotal ?? 0)}</Texto>
+      </View>
+      <View style={{ alignSelf: 'flex-start' }}>
+        <Opcion texto={laTraigo ? '✓ Yo la traigo' : 'Yo la traigo'} activa={laTraigo} alPresionar={alAlternar} />
+      </View>
+    </Tarjeta>
   );
 }
 

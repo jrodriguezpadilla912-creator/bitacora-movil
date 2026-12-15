@@ -8,12 +8,15 @@ use App\Enums\MetodoPago;
 use App\Models\Negocio;
 use App\Models\Periodo;
 use App\Models\Plan;
+use App\Models\Refaccion;
+use App\Models\Servicio;
 use App\Models\User;
 use App\Services\AgendaService;
 use App\Services\DisponibilidadService;
 use App\Services\MembresiaService;
 use App\Services\PuntosService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 
 /**
  * Negocio de demostración para la presentación del proyecto.
@@ -82,8 +85,42 @@ class DemoSeeder extends Seeder
             $empleado->servicios()->sync($servicios->only($m['servicios'])->pluck('id'));
         }
 
+        $this->refacciones($negocio, $servicios);
         $this->membresiasYClientes($negocio);
         $this->citas($negocio);
+    }
+
+    /**
+     * Catálogo de la tienda y el kit de refacciones de cada servicio.
+     *
+     * @param  Collection<int, Servicio>  $servicios
+     */
+    private function refacciones(Negocio $negocio, Collection $servicios): void
+    {
+        $catalogo = collect([
+            'balata' => ['nombre' => 'Balata para tractocamión 4515', 'numero_parte' => 'FR-4515', 'marca' => 'Fras-le', 'categoria' => 'Frenos', 'precio' => 380, 'existencia' => 24],
+            'liquido' => ['nombre' => 'Líquido de frenos DOT 4 (1 L)', 'numero_parte' => 'BX-DOT4', 'marca' => 'Bendix', 'categoria' => 'Frenos', 'precio' => 165, 'existencia' => 12],
+            'matraca' => ['nombre' => 'Matraca de ajuste automático', 'numero_parte' => 'BX-801', 'marca' => 'Bendix', 'categoria' => 'Frenos', 'precio' => 1450, 'existencia' => 2],
+            'disco' => ['nombre' => 'Disco de clutch 15.5"', 'numero_parte' => 'EA-1552', 'marca' => 'Eaton', 'categoria' => 'Clutch', 'precio' => 7800, 'existencia' => 1],
+            'collarin' => ['nombre' => 'Collarín de clutch', 'numero_parte' => 'EA-CL20', 'marca' => 'Eaton', 'categoria' => 'Clutch', 'precio' => 1250, 'existencia' => 3],
+            'amortiguador' => ['nombre' => 'Amortiguador de cabina', 'numero_parte' => 'MO-6531', 'marca' => 'Monroe', 'categoria' => 'Suspensión', 'precio' => 980, 'existencia' => 8],
+            'bolsa' => ['nombre' => 'Bolsa de aire de suspensión', 'numero_parte' => 'FS-9781', 'marca' => 'Firestone', 'categoria' => 'Suspensión', 'precio' => 2350, 'existencia' => 0],
+            'filtro_aceite' => ['nombre' => 'Filtro de aceite', 'numero_parte' => 'LF-9009', 'marca' => 'Fleetguard', 'categoria' => 'Filtros', 'precio' => 420, 'existencia' => 30],
+            'filtro_diesel' => ['nombre' => 'Filtro de diésel', 'numero_parte' => 'FF-5488', 'marca' => 'Fleetguard', 'categoria' => 'Filtros', 'precio' => 510, 'existencia' => 18],
+            'aceite' => ['nombre' => 'Aceite 15W-40 (cubeta 19 L)', 'numero_parte' => 'RO-1540', 'marca' => 'Mobil Delvac', 'categoria' => 'Lubricantes', 'precio' => 2100, 'existencia' => 10],
+        ])->map(fn (array $r): Refaccion => $negocio->refacciones()->updateOrCreate(['numero_parte' => $r['numero_parte']], $r + ['activo' => true]));
+
+        $kits = [
+            0 => ['balata' => 4, 'liquido' => 1, 'matraca' => 1],  // Cambio de balatas
+            2 => ['disco' => 1, 'collarin' => 1],                  // Cambio de clutch
+            3 => ['amortiguador' => 2, 'bolsa' => 1],              // Revisión de suspensión
+        ];
+
+        foreach ($kits as $indice => $piezas) {
+            foreach ($piezas as $clave => $cantidad) {
+                $servicios[$indice]->piezas()->updateOrCreate(['refaccion_id' => $catalogo[$clave]->id], ['cantidad' => $cantidad]);
+            }
+        }
     }
 
     /** Visitas pasadas y citas de los próximos días hábiles (solo la primera vez). */

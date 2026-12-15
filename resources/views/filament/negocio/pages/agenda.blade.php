@@ -37,6 +37,17 @@
                                 <p class="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">
                                     {{ $cita->cliente->nombre }}@if ($cita->cliente->unidad) · {{ $cita->cliente->unidad }}@endif
                                 </p>
+                                @if ($cita->refacciones->isNotEmpty())
+                                    @php($sobrePedido = $cita->refacciones->where('estado', \App\Enums\EstadoPieza::SobrePedido)->count())
+                                    <p @class([
+                                        'mt-1.5 flex items-center gap-1 text-xs',
+                                        'text-danger-600 dark:text-danger-400' => $sobrePedido,
+                                        'text-gray-500 dark:text-gray-400' => ! $sobrePedido,
+                                    ])>
+                                        <x-filament::icon icon="heroicon-o-cube" class="h-3.5 w-3.5" />
+                                        {{ $cita->refacciones->count() }} {{ $cita->refacciones->count() === 1 ? 'refacción' : 'refacciones' }}{{ $sobrePedido ? " · {$sobrePedido} sobre pedido" : '' }}
+                                    </p>
+                                @endif
                             </a>
                         @empty
                             <p class="px-1 py-6 text-center text-xs text-gray-400 dark:text-gray-500">Sin citas este día</p>

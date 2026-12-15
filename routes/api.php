@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\MembresiaController;
 use App\Http\Controllers\Api\V1\NegocioController;
 use App\Http\Controllers\Api\V1\PerfilController;
 use App\Http\Controllers\Api\V1\PuntosController;
+use App\Http\Controllers\Api\V1\RefaccionController;
 use App\Http\Middleware\AsegurarClienteApp;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,7 @@ Route::prefix('v1')->name('api.')->middleware('throttle:60,1')->group(function (
 
         Route::get('servicios', [CatalogoController::class, 'servicios'])->name('servicios');
         Route::get('disponibilidad', [CatalogoController::class, 'disponibilidad'])->name('disponibilidad');
+        Route::get('refacciones', [RefaccionController::class, 'index'])->name('refacciones.index');
 
         Route::get('citas', [CitaController::class, 'index'])->name('citas.index');
         Route::post('citas', [CitaController::class, 'store'])->middleware('throttle:20,1')->name('citas.store');
