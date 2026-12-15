@@ -238,4 +238,27 @@ class RefaccionesTest extends TestCase
 
         Livewire::test(Agenda::class, ['fecha' => '2026-11-30'])->assertSee('2 refacciones');
     }
+
+    public function test_comando_carga_el_catalogo_de_ejemplo_sin_tocar_lo_que_ya_existe(): void
+    {
+        Storage::fake('publico');
+        $propia = Refaccion::factory()->for($this->negocio)->create(['numero_parte' => 'FR-4515', 'precio' => 999, 'existencia' => 1]);
+
+        $this->artisan('catalogo:demo', ['negocio' => $this->negocio->slug])->assertSuccessful();
+        $this->artisan('catalogo:demo', ['negocio' => $this->negocio->slug])->assertSuccessful(); // sin duplicar
+
+        // 10 servicios y 19 refacciones nuevas (FR-4515 ya era suya).
+        $this->assertSame(11, $this->negocio->servicios()->count());
+        $this->assertSame(22, $this->negocio->refacciones()->count());
+        $this->assertSame(999, (int) $propia->fresh()->precio);
+
+        $afinacion = $this->negocio->servicios()->where('nombre', 'Afinación diésel')->first();
+        $this->assertSame(4, $afinacion->piezas()->count());
+        $this->assertTrue($afinacion->empleados()->exists(), 'el servicio nuevo se puede agendar');
+
+        $bateria = $this->negocio->refacciones()->where('numero_parte', 'LT-31P')->first();
+        Storage::disk('publico')->assertExists($bateria->foto_path);
+
+        $this->artisan('catalogo:demo', ['negocio' => 'no-existe'])->assertFailed();
+    }
 }

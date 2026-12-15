@@ -265,7 +265,7 @@ class AgendaTest extends TestCase
         $this->assertSame(1, $negocio->citas()->where('estado', EstadoCita::Pendiente)->count());
 
         // Las refacciones de demostración traen su ilustración.
-        $this->assertSame(10, $negocio->refacciones()->whereNotNull('foto_path')->count());
-        Storage::disk('publico')->assertExists('refacciones/demo-balata.png');
+        $this->assertSame(20, $negocio->refacciones()->whereNotNull('foto_path')->count());
+        Storage::disk('publico')->assertExists("refacciones/demo-{$negocio->id}-balata.png");
     }
 }

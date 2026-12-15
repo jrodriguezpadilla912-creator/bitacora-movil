@@ -190,7 +190,7 @@ class TallerNegocioTest extends TestCase
         $this->seed(DemoSeeder::class); // se puede correr dos veces sin duplicar
 
         $negocio = Negocio::where('slug', 'el-trailero')->first();
-        $this->assertSame(5, $negocio->servicios()->count());
+        $this->assertSame(10, $negocio->servicios()->count());
         $this->assertSame(3, $negocio->empleados()->count());
         $this->assertSame('empresarial', $negocio->suscripcionActiva()->first()->plan->slug);
         $this->assertSame(1, User::where('negocio_id', $negocio->id)->count());
